@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zairul Azmir · XR Developer</title>
+<meta name="description" content="Zairul Azmir: XR developer and immersive experience producer. Mixed-reality and VR products on Meta Quest, from idea to paying players.">
+<meta property="og:title" content="Zairul Azmir · XR Developer">
+<meta property="og:description" content="Mixed-reality and VR products on Meta Quest: co-located multiplayer, hand-tracked tabletop games and VR storytelling.">
+<meta property="og:image" content="media/arena-weapons.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#">Zairul Azmir</a>
+  <nav>
+    <a href="#work">Work</a>
+    <a href="#promo">Promotion</a>
+    <a href="#earlier">Earlier</a>
+    <a href="#about">About</a>
+    <a class="btn small" href="#contact">Contact</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="kicker">XR Developer &amp; Immersive Experience Producer</p>
+    <h1>I build mixed-reality games people play together, and take them from idea to paying players.</h1>
+    <p class="lead">Unity · Meta Quest · co-located multiplayer · hand tracking. Before XR, years in film and media production, leading crews of up to 15.</p>
+    <div class="cta">
+      <a class="btn" href="#work">See my work</a>
+      <a class="btn ghost" href="#contact">Get in touch</a>
+    </div>
+    <p class="where">Based in Malaysia · open to relocation</p>
+  </div>
+  <div class="hero-media" id="show" aria-roledescription="slideshow" aria-label="My projects">
+    <figure class="slide on" data-i="0">
+      <img src="media/brochure-01.jpg" alt="Freedome VR line-up">
+      <figcaption><a href="#work"><b>Freedome VR line-up</b><span>Laser Tag · Zombie · Moo-nvasion · GTT</span></a></figcaption>
+    </figure>
+    <figure class="slide" data-i="1">
+      <img src="media/poster-lasertag.jpg" alt="Laser Tag">
+      <figcaption><a href="#arena"><b>Laser Tag</b><span>Team Battle and Deathmatch · VR Freedom Arena</span></a></figcaption>
+    </figure>
+    <figure class="slide" data-i="2">
+      <img src="media/brochure-03.jpg" alt="The Tower">
+      <figcaption><a href="#arena"><b>The Tower</b><span>four-floor co-op zombie mode · VR Freedom Arena</span></a></figcaption>
+    </figure>
+    <figure class="slide" data-i="3">
+      <img src="media/brochure-04.jpg" alt="Moo-nvasion">
+      <figcaption><a href="#moonvasion"><b>Moo-nvasion</b><span>hand-tracked mixed reality · all ages</span></a></figcaption>
+    </figure>
+    <figure class="slide wide" data-i="4">
+      <img src="media/gtt-brochure-top.jpg" alt="Gaza Time Tunnel">
+      <figcaption><a href="#gtt"><b>Gaza Time Tunnel</b><span>VR storytelling · public exhibitions</span></a></figcaption>
+    </figure>
+    <div class="dots"><button type="button" aria-label="Show Freedome VR line-up" aria-current="true" data-go="0"></button><button type="button" aria-label="Show Laser Tag" data-go="1"></button><button type="button" aria-label="Show The Tower" data-go="2"></button><button type="button" aria-label="Show Moo-nvasion" data-go="3"></button><button type="button" aria-label="Show Gaza Time Tunnel" data-go="4"></button></div>
+  </div>
+</section>
+
+<section class="strip">
+  <div><b>3</b><span>XR products shipped to the public</span></div>
+  <div><b>Quest 3</b><span>mixed reality &amp; VR</span></div>
+  <div><b>Peer-reviewed</b><span>research on my VR work</span></div>
+  <div><b>Lead</b><span>design, code, 3D, events &amp; sales</span></div>
+</section>
+
+<main id="work">
+
+  <!-- VR FREEDOM ARENA -->
+  <article class="project" id="arena">
+    <div class="p-head">
+      <p class="p-meta">2026 – present · Freedome</p>
+      <h2>VR Freedom Arena</h2>
+      <p class="p-one">A co-located multiplayer arena on Meta Quest 3: up to ten players share one real space and fight together inside a virtual world.</p>
+      <ul class="chips"><li>Unity</li><li>Netcode for GameObjects</li><li>Meta Quest 3</li><li>Shared-space alignment</li><li>Blender</li></ul>
+    </div>
+    <div class="p-media big">
+      <video src="media/arena-4players.mp4" poster="media/arena-4players.jpg" muted loop playsinline controls preload="none" aria-label="Four players in one zombie match, each headset view shown"></video>
+      <span class="tag">Four players, one match: each headset's view</span>
+    </div>
+    <div class="p-body">
+      <div>
+        <h3>My role</h3>
+        <p>Lead developer and product lead: game design, gameplay code, networking, 3D art pipeline, the PC control panel and running it at events.</p>
+        <h3>The result</h3>
+        <p>Shared-space alignment tested with ten players in one room. Now part of Freedome's commercial product line.</p>
+      </div>
+      <div>
+        <h3>What I built</h3>
+        <ul>
+          <li>Server-authoritative multiplayer over local Wi-Fi, with a laptop server running every match</li>
+          <li>Shared-space alignment: every headset agrees where the real room, the walls and the other players are</li>
+          <li>Three modes: Team Battle, Deathmatch and The Tower, a four-floor co-op zombie mode with a lift between floors</li>
+          <li>A PC control panel: players, teams, match settings, arena layout builder and live monitoring</li>
+          <li>Full-VR worlds over passthrough, bots and drones, weapons and effects tuned for Quest frame rates</li>
+        </ul>
+      </div>
+    </div>
+    <div class="gallery">
+      <figure><video src="media/arena-align.mp4" poster="media/arena-align.jpg" muted loop playsinline controls preload="none"></video><figcaption>Aligning the shared space: each headset finds the room markers</figcaption></figure>
+      <figure><video src="media/arena-drone.mp4" poster="media/arena-drone.jpg" muted loop playsinline controls preload="none"></video><figcaption>A combat drone in the colosseum arena</figcaption></figure>
+      <figure><img src="media/arena-zombie-roof.jpg" alt="Zombie mode on the rooftop floor" loading="lazy"><figcaption>Zombie mode, rooftop floor</figcaption></figure>
+    </div>
+  </article>
+
+  <!-- MOO-NVASION -->
+  <article class="project alt" id="moonvasion">
+    <div class="p-head">
+      <p class="p-meta">2026 · Freedome</p>
+      <h2>Moo-nvasion</h2>
+      <p class="p-one">A hand-tracked mixed-reality tabletop game for all ages. Aliens and monsters try to steal the cows from a farm on your real table, and you defend it with your bare hands.</p>
+      <ul class="chips"><li>Unity</li><li>Hand tracking</li><li>Mixed reality</li><li>Local multiplayer</li><li>Blender</li></ul>
+    </div>
+    <div class="p-media big moo">
+      <img src="media/moo-hero.png" alt="The Moo-nvasion farm board with UFOs and a dragon" loading="lazy">
+    </div>
+    <div class="p-body">
+      <div>
+        <h3>My role</h3>
+        <p>Concept, design, development and launch. I led the five-person crew at the launch event: setup, technical, task allocation, crew timing, logistics and sales.</p>
+        <h3>The result</h3>
+        <p>From concept to a paid public launch in under a week. Strong turnout, and profitable from its first event. Planning ahead meant the day ran without issues.</p>
+      </div>
+      <div>
+        <h3>What I built</h3>
+        <ul>
+          <li>Bare-hand interactions: grab, slap, poke, clap and smash, no controllers</li>
+          <li>Up to four players around one table, sharing the same board</li>
+          <li>Several tables run from one laptop, with a control panel and live network monitor</li>
+          <li>Waves of aliens, werewolves, a minotaur, UFOs and a dragon, with a friendly low-poly look</li>
+        </ul>
+      </div>
+    </div>
+    <div class="gallery posters">
+      <figure><img src="media/moo-poster-main.jpg" alt="Moo-nvasion poster: Aliens are stealing the cows" loading="lazy"></figure>
+      <figure><img src="media/moo-poster-monsters.jpg" alt="Moo-nvasion poster: Monsters are coming" loading="lazy"></figure>
+      <figure><img src="media/moo-poster-event.jpg" alt="Moo-nvasion launch poster: Mixed reality farm invasion" loading="lazy"></figure>
+    </div>
+  </article>
+
+  <!-- GTT -->
+  <article class="project" id="gtt">
+    <div class="p-head">
+      <p class="p-meta">2024 – present · MAPIM</p>
+      <h2>Gaza Time Tunnel</h2>
+      <p class="p-one">A VR storytelling experience on Meta Quest. Instead of only reading about Gaza, visitors step inside the story and experience it around them.</p>
+      <ul class="chips"><li>Unity</li><li>Meta Quest</li><li>VR storytelling</li><li>Public exhibitions</li></ul>
+    </div>
+    <div class="p-media big"><video src="media/gtt-promo.mp4" poster="media/gtt-promo.jpg" playsinline controls preload="none" aria-label="Gaza Time Tunnel promo video"></video><span class="tag">Promo video · sound on</span></div>
+    <div class="p-body">
+      <div>
+        <h3>My role</h3>
+        <p>Built the pilot in 2024 and developed it since. Led a 15-person team running it at Karnival Sumud Nusantara 2025.</p>
+        <h3>The result</h3>
+        <p>Shown at Perkampungan Gaza Bangkit, Immerse KL (MDEC) and Karnival Sumud Nusantara. Featured on Buletin TV3, and studied in a peer-reviewed paper.</p>
+      </div>
+      <div>
+        <h3>What I built</h3>
+        <ul>
+          <li>Six scenes in one 15-minute journey, in Malay and English</li>
+          <li>Sound and pacing designed to carry emotion</li>
+          <li>Comfort-first design for visitors trying VR for the first time, of all ages</li>
+          <li>A running flow for public events: many headsets, a moving queue and a trained crew</li>
+        </ul>
+        <p class="paper">Paper: <a href="https://doi.org/10.47772/IJRISS.2025.910000515" target="_blank" rel="noopener">“Virtual Reality as a Bridge to Empathy: A Case Study of the Gaza Time Tunnel VR Experience”</a>, IJRISS, 2025 (co-author).</p>
+      </div>
+    </div>
+    <div class="gallery">
+      <figure><img src="media/gtt-bazaar.jpg" alt="Inside the bazaar scene" loading="lazy"><figcaption>Inside the bazaar scene</figcaption></figure>
+      <figure><img src="media/event-team.jpg" alt="The event crew at Sumud Nusantara" loading="lazy"><figcaption>With the crew at Sumud Nusantara</figcaption></figure>
+      <figure><img src="media/gtt-placing.jpg" alt="Placing the virtual room over the real room in the headset" loading="lazy"><figcaption>In development: fitting each scene into the visitor's real room</figcaption></figure>
+    </div>
+  </article>
+</main>
+
+<section class="promo" id="promo">
+  <div class="promo-head">
+    <h2>Product line and promotion</h2>
+    <p>I also design how the products are sold: the Freedome line-up, brochures and posters for each experience.</p>
+  </div>
+  <figure class="wide"><img src="media/brochure-01.jpg" alt="Freedome line-up: Laser Tag, Zombie, Moo-nvasion and Gaza Time Tunnel" loading="lazy"></figure>
+  <div class="two">
+    <figure><img src="media/brochure-03.jpg" alt="Brochure page: Tower Outbreak zombie mode, four floors" loading="lazy"></figure>
+    <figure><img src="media/brochure-04.jpg" alt="Brochure page: Moo-nvasion mixed reality farm invasion" loading="lazy"></figure>
+  </div>
+  <div class="three">
+    <figure><img src="media/poster-lasertag.jpg" alt="Poster: Laser Tag, Team Battle and Deathmatch" loading="lazy"></figure>
+    <figure><img src="media/poster-moo-flick.jpg" alt="Poster: Moo-nvasion gameplay, flick" loading="lazy"></figure>
+    <figure><img src="media/poster-moo-overview.jpg" alt="Poster: Moo-nvasion gameplay overview" loading="lazy"></figure>
+  </div>
+</section>
+
+<section class="earlier" id="earlier">
+  <h2>Earlier work</h2>
+  <div class="e-grid">
+    <article class="e-card" id="bw">
+      <div class="e-media"><img src="media/bw-gaza-31.jpg" alt="Bandar Wakaf Malaysia-Gaza: the whole town from above" loading="lazy"><img src="media/bw-aerial.jpg" alt="Mosque, school and park from above" loading="lazy"><img src="media/bw-gaza-20.jpg" alt="The mosque and surrounding streets" loading="lazy"></div>
+      <h3>Bandar Wakaf Malaysia-Gaza · 3DVista walkthrough</h3>
+      <p class="p-meta">2022 · my first VR project</p>
+      <p>I took an architectural design modelled in SketchUp and turned it into an interactive VR walkthrough with hotspots, so people could stand inside a building that didn't exist yet.</p>
+      <ul class="chips"><li>SketchUp</li><li>3DVista</li><li>360° panoramas</li><li>Interactive hotspots</li></ul>
+      <p class="led">This project is why I went on to learn Unity, and everything since started here.</p>
+    </article>
+    <article class="e-card">
+      <div class="e-media duo"><img src="media/event-hall.jpg" alt="Zairul as official photographer at a Sumud Nusantara event" loading="lazy"><img src="media/media-shoot.jpg" alt="Zairul on a night shoot with a camera and microphone" loading="lazy"></div>
+      <h3>Film, TV and media</h3>
+      <p class="p-meta">2021 – 2024 · videographer and camera crew</p>
+      <p class="wall-head">Brands and productions I worked on as crew</p>
+      <ul class="wall">
+        <li class="has"><div><span>TV commercial</span><b>Maggi</b></div><img class="lg" src="media/logo-maggi.svg" alt="Maggi logo" loading="lazy"></li>
+        <li class="has"><div><span>TV commercial</span><b>Beras Era</b></div><img class="lg" src="media/logo-era.png" alt="Beras Era logo" loading="lazy"></li>
+        <li class="has"><div><span>TV commercial</span><b>Saji</b></div><img class="lg" src="media/logo-saji.png" alt="Saji logo" loading="lazy"></li>
+        <li class="has"><div><span>Tourism campaign</span><b>Tourism Pahang</b></div><img class="lg" src="media/logo-pahang.jpg" alt="Tourism Pahang logo" loading="lazy"></li>
+        <li class="has"><div><span>Tourism campaign</span><b>Tourism Kedah</b></div><img class="lg" src="media/logo-kedah.jpg" alt="Tourism Kedah logo" loading="lazy"></li>
+        <li class="has"><div><span>Behind the scenes</span><b>Sime Darby</b></div><img class="lg" src="media/logo-simedarby.svg" alt="Sime Darby logo" loading="lazy"></li>
+        <li class="has"><div><span>Productions</span><b>FINAS-funded</b></div><img class="lg" src="media/logo-finas.png" alt="FINAS logo" loading="lazy"></li>
+        <li class="has"><div><span>In-house media</span><b>MAPIM group</b></div><img class="lg dark" src="media/logo-mapim.png" alt="MAPIM logo" loading="lazy"></li>
+        <li class="has"><div><span>Feature film</span><b>Legenda Kaling</b></div><img class="lg wide" src="media/still-lagenda.jpg" alt="Legenda Kaling title card" loading="lazy"></li>
+        <li class="has"><div><span>Telefilm</span><b>Hilang</b></div><img class="lg pst" src="media/poster-hilang.jpg" alt="Hilang telefilm poster" loading="lazy"></li>
+      </ul>
+      <p class="wall-note">Photo, video, editing, news writing and design for the MAPIM group; led shoot crews of up to 15.</p>
+    </article>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div>
+    <h2>About</h2>
+    <p>I started in media in 2021, with a Diploma in Computer Science from UiTM and a camera in my hands. In 2022 a 3DVista walkthrough showed me what immersion can do, so I taught myself Unity and never looked back.</p>
+    <p>Today I lead XR products at Freedome: I design them, build them, run them at events and sell them. Media taught me how to tell a story; XR lets people step inside it.</p>
+  </div>
+  <div class="path">
+    <div><b>2021</b><span>Diploma in Computer Science, UiTM · joined Ummah Prima Network</span></div>
+    <div><b>2022</b><span>Media specialist · first VR project in 3DVista</span></div>
+    <div><b>2023</b><span>Leading shoot crews · freelance film and TV</span></div>
+    <div><b>2024</b><span>Taught myself Unity · Gaza Time Tunnel pilot</span></div>
+    <div><b>2025</b><span>GTT on tour · led a team of 15 · TV3 · paper</span></div>
+    <div><b>2026</b><span>VR Freedom Arena · Moo-nvasion launch</span></div>
+  </div>
+  <div class="skills">
+    <h3>Tools</h3>
+    <p>Unity (C#) · Meta Quest / OpenXR · Netcode for GameObjects · hand tracking · Blender · SketchUp · 3DVista · Adobe Premiere and Photoshop</p>
+    <h3>Also</h3>
+    <p>Event operations · crew leadership · product launches and sales · English and Malay</p>
+  </div>
+</section>
+
+<footer class="contact" id="contact">
+  <h2>Let's build something people remember.</h2>
+  <p>Open to XR developer and immersive-product roles, in Malaysia or abroad.</p>
+  <div class="cta">
+    <a class="btn" href="mailto:zairul2462@gmail.com">zairul2462@gmail.com</a>
+    <a class="btn ghost" href="https://www.linkedin.com/in/zairul-azmir-a54b0b23a/" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  <p class="small-note">CV available on request.</p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
