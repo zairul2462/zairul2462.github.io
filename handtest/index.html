@@ -91,12 +91,16 @@ function probeGround(){
 
 // ---------- start / stop ----------
 $('go').onclick=async()=>{
+  if(starting)return;          // ignore double taps while starting
+  starting=true;$('go').disabled=true;$('go').textContent='Starting…';err.textContent='';
   let step='checking AR support';
   try{
     if(!navigator.xr||!(await navigator.xr.isSessionSupported('immersive-ar'))){err.textContent='AR is not supported in this browser. Use Chrome on an Android phone with ARCore.';return}
-    if(session){try{await session.end()}catch(e){}session=null}
+    step='closing the last AR session';
+    await endAll();
     step='starting the AR session';
-    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['camera-access','dom-overlay'],domOverlay:{root:overlay}});
+    session=await requestAR();
+    allSessions.add(session);
     step='connecting the 3D view';
     await renderer.xr.setSession(session);
     step='setting up';
@@ -110,17 +114,43 @@ $('go').onclick=async()=>{
     session.addEventListener('select',()=>{if(!placed&&reticle.visible)place()});
     session.addEventListener('selectstart',e=>{if(placed){held='touch';touchSrc=e.inputSource}});
     session.addEventListener('selectend',()=>{if(held==='touch')held=null;touchSrc=null});
-    session.addEventListener('end',()=>location.reload());
+    const mine=session;
+    session.addEventListener('end',()=>{allSessions.delete(mine);if(mine===session&&!starting)location.reload()});
     renderer.setAnimationLoop(onFrame);
   }catch(e){
-    err.textContent='Failed while '+step+': '+(e.message||e)+' (features: '+(session&&session.enabledFeatures?session.enabledFeatures.join(', '):'?')+')';
+    err.textContent='Failed while '+step+': '+(e.message||e)+' (features: '+(session&&session.enabledFeatures?session.enabledFeatures.join(', '):'?')+'). Tap Start AR to try again.';
     $('start').style.display='flex';overlay.style.display='none';
-    if(session){const s=session;session=null;try{await s.end()}catch(x){}}
+    await endAll();
+  }finally{
+    starting=false;$('go').disabled=false;$('go').textContent='Start AR';
   }
 };
+// every AR session this page ever opened, so Start can always close the old one first
+let starting=false;
+const allSessions=new Set();
+async function endAll(){
+  renderer.setAnimationLoop(null);
+  const list=[...allSessions];if(session&&!list.includes(session))list.push(session);
+  const xs=renderer.xr.getSession&&renderer.xr.getSession();if(xs&&!list.includes(xs))list.push(xs);
+  session=null;hitSrc=null;binding=null;placed=false;held=null;block.visible=shadow.visible=false;
+  for(const s of list){try{await s.end()}catch(e){}allSessions.delete(s)}
+  if(list.length)await new Promise(r=>setTimeout(r,400)); // give Chrome a moment to release AR
+}
+const AR_OPTS={requiredFeatures:['hit-test'],optionalFeatures:['camera-access','dom-overlay'],domOverlay:{root:overlay}};
+async function requestAR(){
+  try{return await navigator.xr.requestSession('immersive-ar',AR_OPTS)}
+  catch(e){
+    // Chrome still thinks an old session is open: close what we can, wait, try once more
+    if(!/already/i.test(e.message||''))throw e;
+    await endAll();await new Promise(r=>setTimeout(r,800));
+    return await navigator.xr.requestSession('immersive-ar',AR_OPTS);
+  }
+}
+// leaving the page (switching apps, closing the tab) closes AR, so it can always open again
+addEventListener('pagehide',()=>{for(const s of allSessions){try{s.end()}catch(e){}}});
 for(const b of [$('replace'),$('exit')])b.addEventListener('beforexrselect',e=>e.preventDefault());
 $('replace').onclick=()=>{placed=false;block.visible=shadow.visible=false;held=null};
-$('exit').onclick=()=>session&&session.end();
+$('exit').onclick=async()=>{await endAll();location.reload()};
 
 // ---------- camera image -> small canvas for the hand model ----------
 let prog,buf,fbo,FW=0,FH=0,pix,img;
