@@ -30,7 +30,7 @@ button{height:48px;padding:0 18px;border:0;border-radius:14px;font:600 16px syst
 <div id="overlay">
   <canvas id="dots"></canvas>
   <div id="msg"><span id="txt">Point at your table</span></div>
-  <div id="bar"><button id="replace">Move block here</button><button id="exit">Exit</button></div>
+  <div id="bar"><button id="occ">Occlusion: on</button><button id="replace">Move block here</button><button id="exit">Exit</button></div>
 </div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
@@ -61,9 +61,33 @@ const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(0.4,1,0.3);s
 const S=0.08; // block size: 8 cm
 const block=new THREE.Mesh(new THREE.BoxGeometry(S,S,S),new THREE.MeshStandardMaterial({color:0xf97316,roughness:0.55}));
 block.visible=false;scene.add(block);
+// ---------- occlusion: hide parts of our 3D things that are behind real things (your hand) ----------
+// Chrome's AR gives a small depth picture each frame (distance in metres per pixel).
+// Each material compares its own distance with the real one and skips pixels that are behind.
+const occ={uDepth:{value:new THREE.DataTexture(new Uint8Array(2),1,1,THREE.LuminanceAlphaFormat,THREE.UnsignedByteType)},
+  uUvT:{value:new THREE.Matrix4()},uRaw:{value:0.001},uScreen:{value:new THREE.Vector2(1,1)},uOn:{value:0}};
+let occWanted=true, depthOk=false, depthBuf=null;
+function addOcclusion(mat){
+  mat.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,occ);
+    sh.vertexShader='varying float vOccZ;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvOccZ=-mvPosition.z;');
+    sh.fragmentShader='varying float vOccZ;\nuniform sampler2D uDepth;uniform mat4 uUvT;uniform float uRaw;uniform vec2 uScreen;uniform float uOn;\n'+
+      sh.fragmentShader.replace('void main() {',`void main() {
+  if(uOn>0.5){
+    vec2 nv=vec2(gl_FragCoord.x/uScreen.x,1.0-gl_FragCoord.y/uScreen.y);   // normalised view coords, origin top-left
+    vec2 duv=(uUvT*vec4(nv,0.0,1.0)).xy;
+    vec4 t=texture2D(uDepth,duv);
+    float real=(t.r*255.0+t.a*255.0*256.0)*uRaw;                           // 16-bit depth in two bytes -> metres
+    if(real>0.05&&real<vOccZ-0.015)discard;
+  }`);
+  };
+  mat.needsUpdate=true;
+}
+addOcclusion(block.material);
 const edge=new THREE.LineSegments(new THREE.EdgesGeometry(block.geometry),new THREE.LineBasicMaterial({color:0xffffff}));
 block.add(edge);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(S*0.8,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,depthWrite:false}));
+addOcclusion(edge.material);addOcclusion(shadow.material);
 shadow.rotation.x=-Math.PI/2;shadow.visible=false;scene.add(shadow);
 const reticle=new THREE.Mesh(new THREE.RingGeometry(0.05,0.065,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x22c55e}));
 reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
@@ -136,7 +160,8 @@ async function endAll(){
   for(const s of list){try{await s.end()}catch(e){}allSessions.delete(s)}
   if(list.length)await new Promise(r=>setTimeout(r,400)); // give Chrome a moment to release AR
 }
-const AR_OPTS={requiredFeatures:['hit-test'],optionalFeatures:['camera-access','dom-overlay'],domOverlay:{root:overlay}};
+const AR_OPTS={requiredFeatures:['hit-test'],optionalFeatures:['camera-access','dom-overlay','depth-sensing'],domOverlay:{root:overlay},
+  depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha']}};
 async function requestAR(){
   try{return await navigator.xr.requestSession('immersive-ar',AR_OPTS)}
   catch(e){
@@ -148,7 +173,8 @@ async function requestAR(){
 }
 // leaving the page (switching apps, closing the tab) closes AR, so it can always open again
 addEventListener('pagehide',()=>{for(const s of allSessions){try{s.end()}catch(e){}}});
-for(const b of [$('replace'),$('exit')])b.addEventListener('beforexrselect',e=>e.preventDefault());
+$('occ').onclick=()=>{occWanted=!occWanted;$('occ').textContent='Occlusion: '+(occWanted?'on':'off')};
+for(const b of [$('occ'),$('replace'),$('exit')])b.addEventListener('beforexrselect',e=>e.preventDefault());
 $('replace').onclick=()=>{placed=false;block.visible=shadow.visible=false;held=null};
 $('exit').onclick=async()=>{await endAll();location.reload()};
 
@@ -275,6 +301,32 @@ function onFrame(t,frame){
     else if(!hands)say('Loading hand tracking…');
     else say(pinching?'Pinching (move onto the block)':'Pinch the block');
   }
+  // depth picture for occlusion
+  depthOk=false;
+  if(pose&&session&&session.enabledFeatures&&session.enabledFeatures.includes('depth-sensing')&&session.depthUsage==='cpu-optimized'){
+    try{
+      const di=frame.getDepthInformation(pose.views[0]);
+      if(di&&di.data){
+        const src=new Uint8Array(di.data);
+        let tex=occ.uDepth.value;
+        if(!depthBuf||tex.image.width!==di.width||tex.image.height!==di.height){
+          depthBuf=new Uint8Array(src.length);
+          tex.dispose();
+          tex=new THREE.DataTexture(depthBuf,di.width,di.height,THREE.LuminanceAlphaFormat,THREE.UnsignedByteType);
+          tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.unpackAlignment=1;tex.generateMipmaps=false;
+          occ.uDepth.value=tex;
+        }
+        depthBuf.set(src);tex.needsUpdate=true;
+        occ.uUvT.value.fromArray(di.normDepthBufferFromNormView.matrix);
+        occ.uRaw.value=di.rawValueToMeters;
+        const bl=session.renderState.baseLayer;
+        occ.uScreen.value.set(bl.framebufferWidth,bl.framebufferHeight);
+        depthOk=true;
+      }
+    }catch(e){}
+  }
+  occ.uOn.value=(occWanted&&depthOk)?1:0;
+  $('occ').textContent=depthOk?('Occlusion: '+(occWanted?'on':'off')):'Occlusion: no depth';
   renderer.render(scene,camera);
   // grab the camera picture for the hand model only after the frame is drawn
   if(capCam){if(capture(capCam)){noCam=0;lastRes=hands.detectForVideo(cap,performance.now())}else noCam++}
