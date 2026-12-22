@@ -143,6 +143,7 @@ function capture(xrCam){
   const gl=renderer.getContext();
   const camTex=binding.getCameraImage(xrCam);if(!camTex)return false;
   const w=384,h=Math.round(384*xrCam.height/xrCam.width);
+  const prevFb=gl.getParameter(gl.FRAMEBUFFER_BINDING); // the AR screen's framebuffer: must be put back
   if(gl.bindVertexArray)gl.bindVertexArray(null);
   if(w!==FW||h!==FH)initGL(gl,w,h);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,w,h);
@@ -152,8 +153,9 @@ function capture(xrCam){
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);gl.uniform1i(gl.getUniformLocation(prog,'t'),0);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pix);
-  gl.disableVertexAttribArray(loc);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  renderer.resetState();
+  gl.disableVertexAttribArray(loc);
+  renderer.resetState();                       // three.js forgets its cached GL state...
+  gl.bindFramebuffer(gl.FRAMEBUFFER,prevFb);   // ...and the AR framebuffer is bound again
   const row=w*4;for(let y=0;y<h;y++)img.data.set(pix.subarray((h-1-y)*row,(h-y)*row),y*row); // GL rows are bottom-up
   capx.putImageData(img,0,0);
   return true;
@@ -174,9 +176,11 @@ function onFrame(t,frame){
   }else reticle.visible=false;
 
   // hand tracking from the AR camera image (every 2nd frame)
+  // (the capture itself runs after drawing, at the end of this function)
+  let capCam=null;
   if(pose&&binding&&hands&&(frameNo++%2===0)){
     const v=pose.views[0];
-    if(v.camera&&capture(v.camera)){noCam=0;lastRes=hands.detectForVideo(cap,performance.now())}else noCam++;
+    if(v.camera)capCam=v.camera;else noCam++;
   }
   if(!binding||noCam>60)lastRes=null;
 
@@ -242,6 +246,8 @@ function onFrame(t,frame){
     else say(pinching?'Pinching (move onto the block)':'Pinch the block');
   }
   renderer.render(scene,camera);
+  // grab the camera picture for the hand model only after the frame is drawn
+  if(capCam){if(capture(capCam)){noCam=0;lastRes=hands.detectForVideo(cap,performance.now())}else noCam++}
 }
 </script>
 </body>
