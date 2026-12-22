@@ -65,20 +65,44 @@ block.visible=false;scene.add(block);
 // Chrome's AR gives a small depth picture each frame (distance in metres per pixel).
 // Each material compares its own distance with the real one and skips pixels that are behind.
 const occ={uDepth:{value:new THREE.DataTexture(new Uint8Array(2),1,1,THREE.LuminanceAlphaFormat,THREE.UnsignedByteType)},
-  uUvT:{value:new THREE.Matrix4()},uRaw:{value:0.001},uScreen:{value:new THREE.Vector2(1,1)},uOn:{value:0}};
-let occWanted=true, depthOk=false, depthBuf=null;
+  uUvT:{value:new THREE.Matrix4()},uRaw:{value:0.001},uScreen:{value:new THREE.Vector2(1,1)},uOn:{value:0},
+  uDepthOn:{value:0},uHandZ:{value:0},uMask:{value:null}};
+let occWanted=true, depthOk=false, depthBuf=null, handZ=0;
+// hand mask: the tracked hand drawn as a white silhouette; the cube is cut out there when the hand is closer
+const maskCv=document.createElement('canvas');maskCv.width=192;maskCv.height=Math.round(192*innerHeight/innerWidth);
+const maskCx=maskCv.getContext('2d');
+const maskTex=new THREE.CanvasTexture(maskCv);maskTex.generateMipmaps=false;maskTex.minFilter=maskTex.magFilter=THREE.LinearFilter;
+occ.uMask.value=maskTex;
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawMask(L){
+  const W=maskCv.width,H=maskCv.height;
+  maskCx.fillStyle='#000';maskCx.fillRect(0,0,W,H);
+  if(L){
+    const p=i=>[L[i].x*W,L[i].y*H];
+    const size=Math.hypot(p(0)[0]-p(9)[0],p(0)[1]-p(9)[1]);
+    maskCx.fillStyle=maskCx.strokeStyle='#fff';maskCx.lineCap=maskCx.lineJoin='round';
+    maskCx.beginPath();for(const i of [0,1,5,9,13,17])maskCx.lineTo(...p(i));maskCx.closePath();maskCx.fill();   // palm
+    maskCx.lineWidth=Math.max(3,size*0.28);
+    for(const [a,b] of BONES){maskCx.beginPath();maskCx.moveTo(...p(a));maskCx.lineTo(...p(b));maskCx.stroke()} // fingers
+    maskCx.lineWidth=size*0.5;maskCx.beginPath();maskCx.moveTo(...p(0));maskCx.lineTo(p(0)[0]+(p(0)[0]-p(9)[0])*0.6,p(0)[1]+(p(0)[1]-p(9)[1])*0.6);maskCx.stroke(); // wrist
+  }
+  maskTex.needsUpdate=true;
+}
 function addOcclusion(mat){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,occ);
     sh.vertexShader='varying float vOccZ;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvOccZ=-mvPosition.z;');
-    sh.fragmentShader='varying float vOccZ;\nuniform sampler2D uDepth;uniform mat4 uUvT;uniform float uRaw;uniform vec2 uScreen;uniform float uOn;\n'+
+    sh.fragmentShader='varying float vOccZ;\nuniform sampler2D uDepth;uniform mat4 uUvT;uniform float uRaw;uniform vec2 uScreen;uniform float uOn;uniform float uDepthOn;uniform float uHandZ;uniform sampler2D uMask;\n'+
       sh.fragmentShader.replace('void main() {',`void main() {
   if(uOn>0.5){
     vec2 nv=vec2(gl_FragCoord.x/uScreen.x,1.0-gl_FragCoord.y/uScreen.y);   // normalised view coords, origin top-left
-    vec2 duv=(uUvT*vec4(nv,0.0,1.0)).xy;
-    vec4 t=texture2D(uDepth,duv);
-    float real=(t.r*255.0+t.a*255.0*256.0)*uRaw;                           // 16-bit depth in two bytes -> metres
-    if(real>0.05&&real<vOccZ-0.015)discard;
+    if(uHandZ>0.0&&vOccZ>uHandZ&&texture2D(uMask,vec2(nv.x,1.0-nv.y)).r>0.5)discard;   // hand in front
+    if(uDepthOn>0.5){
+      vec2 duv=(uUvT*vec4(nv,0.0,1.0)).xy;
+      vec4 t=texture2D(uDepth,duv);
+      float real=(t.r*255.0+t.a*255.0*256.0)*uRaw;                         // 16-bit depth in two bytes -> metres
+      if(real>0.05&&real<vOccZ-0.015)discard;
+    }
   }`);
   };
   mat.needsUpdate=true;
@@ -246,6 +270,9 @@ function onFrame(t,frame){
     const L=lastRes.landmarks[0],W=dots.width,H=dots.height;
     const sp=p=>({x:p.x*W,y:p.y*H});
     const th=sp(L[4]),ix=sp(L[8]),w0=sp(L[0]),m9=sp(L[9]);
+    // how far is the hand? wrist-to-middle-knuckle is about 9.5 cm; its size on screen gives the distance
+    if(cam){const f=cam.projectionMatrix.elements[5]*H/2, px=Math.hypot(w0.x-m9.x,w0.y-m9.y);handZ=px>4?0.095*f/px:0}
+    drawMask(L);
     const gap=Math.hypot(th.x-ix.x,th.y-ix.y)/(Math.hypot(w0.x-m9.x,w0.y-m9.y)||1);
     const was=pinching;
     if(!pinching&&gap<0.35)pinching=true;else if(pinching&&gap>0.55)pinching=false;
@@ -257,11 +284,11 @@ function onFrame(t,frame){
       if(Math.hypot(bx-mid.x,by-mid.y)<90){held='hand';grabDist=cam.getWorldPosition(new THREE.Vector3()).distanceTo(block.position)}
     }
     if(!pinching&&held==='hand')held=null;
-    dctx.fillStyle='rgba(255,255,255,.6)';for(const p of L){const q=sp(p);dctx.beginPath();dctx.arc(q.x,q.y,3,0,7);dctx.fill()}
+    // (the 21 hand dots are hidden now so the occlusion is easy to see; only thumb + index tips are drawn)
     dctx.strokeStyle=dctx.fillStyle=pinching?'#22c55e':'#ffffff';dctx.lineWidth=4;
     dctx.beginPath();dctx.moveTo(th.x,th.y);dctx.lineTo(ix.x,ix.y);dctx.stroke();
     for(const q of [th,ix]){dctx.beginPath();dctx.arc(q.x,q.y,8,0,7);dctx.fill()}
-  }else{pinching=false;if(held==='hand')held=null}
+  }else{pinching=false;if(held==='hand')held=null;if(handZ){handZ=0;drawMask(null)}}
 
   // surface-under-the-block answer
   if(downSrc){
@@ -325,8 +352,13 @@ function onFrame(t,frame){
       }
     }catch(e){}
   }
-  occ.uOn.value=(occWanted&&depthOk)?1:0;
-  $('occ').textContent=depthOk?('Occlusion: '+(occWanted?'on':'off')):'Occlusion: no depth';
+  if(session&&session.renderState.baseLayer){const bl=session.renderState.baseLayer;occ.uScreen.value.set(bl.framebufferWidth,bl.framebufferHeight)}
+  occ.uOn.value=occWanted?1:0;
+  occ.uDepthOn.value=depthOk?1:0;
+  // while you hold the block your hand is "at" the block, so don't cut it out then
+  occ.uHandZ.value=held==='hand'?0:handZ;
+  const label='Occlusion: '+(occWanted?'on':'off')+(depthOk?' (hand + depth)':' (hand)');
+  if($('occ').textContent!==label)$('occ').textContent=label;
   renderer.render(scene,camera);
   // grab the camera picture for the hand model only after the frame is drawn
   if(capCam){if(capture(capCam)){noCam=0;lastRes=hands.detectForVideo(cap,performance.now())}else noCam++}
