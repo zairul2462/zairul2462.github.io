@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pinch the block</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none}
+video{display:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh}
+#ui{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:10px}
+button{height:48px;padding:0 18px;border:0;border-radius:14px;font:600 16px system-ui;background:#1f2937;color:#fff}
+#go{background:#22c55e;color:#04210f}
+#msg{position:fixed;top:14px;left:0;right:0;text-align:center}
+#msg span{background:rgba(0,0,0,.65);padding:6px 12px;border-radius:999px;font-size:14px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:#0b0f14}
+#start h1{margin:0;font-size:30px}
+#start p{margin:0;color:#a3a3a3;max-width:340px}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cv"></canvas>
+<div id="msg"><span id="txt">Loading hand tracking…</span></div>
+<div id="ui"><button id="flip">Switch camera</button></div>
+<div id="start">
+  <h1>Pinch the block</h1>
+  <p>Hold your hand in view. Pinch thumb and index finger on the block to pick it up, open to drop it.</p>
+  <button id="go">Start camera</button>
+  <p id="err"></p>
+</div>
+<script type="module">
+import {FilesetResolver, HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const vid=document.getElementById('vid'), cv=document.getElementById('cv'), cx=cv.getContext('2d');
+const txt=document.getElementById('txt'), err=document.getElementById('err');
+let hands=null, facing='environment', stream=null, lastT=-1, last=null;
+const block={x:0,y:0,vy:0,s:90,held:false,lift:0};
+let pinching=false;
+
+function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+addEventListener('resize',size);size();
+block.x=innerWidth/2;block.y=innerHeight*0.55;
+
+async function loadModel(){
+  const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const opts=d=>({baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:d},runningMode:"VIDEO",numHands:1});
+  try{hands=await HandLandmarker.createFromOptions(fs,opts("GPU"))}catch(e){hands=await HandLandmarker.createFromOptions(fs,opts("CPU"))}
+}
+const modelP=loadModel().then(()=>txt.textContent='Show your hand').catch(e=>{txt.textContent='Hand model failed to load';err.textContent=String(e)});
+
+async function startCam(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+  vid.srcObject=stream;await vid.play();
+}
+document.getElementById('go').onclick=async()=>{
+  try{await startCam();document.getElementById('start').remove();await modelP;requestAnimationFrame(loop)}
+  catch(e){err.textContent='Camera error: '+e.name+'. Allow the camera and close other camera apps.'}
+};
+document.getElementById('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';try{await startCam()}catch(e){txt.textContent='Camera error: '+e.name}};
+
+// map normalised video coords to screen (video drawn "cover", mirrored for front camera)
+function view(){
+  const vw=vid.videoWidth,vh=vid.videoHeight,W=innerWidth,H=innerHeight;
+  const k=Math.max(W/vw,H/vh);return {k,dw:vw*k,dh:vh*k,ox:(W-vw*k)/2,oy:(H-vh*k)/2};
+}
+function toScreen(p,v){let x=v.ox+p.x*v.dw;if(facing==='user')x=innerWidth-x;return {x,y:v.oy+p.y*v.dh}}
+
+function drawBlock(){
+  const {x,y,s}=block, sc=1+block.lift*0.15, w=s*sc, d=w*0.35, floorY=innerHeight*0.82;
+  // shadow on the floor
+  const sh=Math.max(0.15,1-(floorY-y)/innerHeight);
+  cx.fillStyle=`rgba(0,0,0,${0.35*sh})`;cx.beginPath();cx.ellipse(x+d/2,floorY+w/2+6,w*0.7*sh+10,10*sh+3,0,0,7);cx.fill();
+  const l=x-w/2,t=y-w/2;
+  cx.fillStyle='#f97316';cx.fillRect(l,t,w,w);                       // front
+  cx.fillStyle='#fdba74';cx.beginPath();cx.moveTo(l,t);cx.lineTo(l+d,t-d);cx.lineTo(l+w+d,t-d);cx.lineTo(l+w,t);cx.fill(); // top
+  cx.fillStyle='#c2410c';cx.beginPath();cx.moveTo(l+w,t);cx.lineTo(l+w+d,t-d);cx.lineTo(l+w+d,t+w-d);cx.lineTo(l+w,t+w);cx.fill(); // side
+  cx.strokeStyle=block.held?'#22c55e':'rgba(255,255,255,.5)';cx.lineWidth=3;cx.strokeRect(l,t,w,w);
+}
+
+function loop(){
+  const v=view(), W=innerWidth, H=innerHeight;
+  cx.save();
+  if(facing==='user'){cx.translate(W,0);cx.scale(-1,1)}
+  cx.drawImage(vid,v.ox,v.oy,v.dw,v.dh);cx.restore();
+
+  if(hands&&vid.currentTime!==lastT){lastT=vid.currentTime;last=hands.detectForVideo(vid,performance.now())}
+  let pt=null;
+  if(last&&last.landmarks&&last.landmarks.length){
+    const L=last.landmarks[0], th=toScreen(L[4],v), ix=toScreen(L[8],v), w0=toScreen(L[0],v), m9=toScreen(L[9],v);
+    const handSize=Math.hypot(w0.x-m9.x,w0.y-m9.y)||1, gap=Math.hypot(th.x-ix.x,th.y-ix.y)/handSize;
+    if(!pinching&&gap<0.35)pinching=true; else if(pinching&&gap>0.55)pinching=false;
+    pt={x:(th.x+ix.x)/2,y:(th.y+ix.y)/2};
+    // grab only if the pinch starts on the block
+    if(pinching&&!block.held&&Math.abs(pt.x-block.x)<block.s*0.8&&Math.abs(pt.y-block.y)<block.s*0.8)block.held=true;
+    if(!pinching)block.held=false;
+    // hand dots
+    for(const p of L){const q=toScreen(p,v);cx.fillStyle='rgba(255,255,255,.55)';cx.beginPath();cx.arc(q.x,q.y,3,0,7);cx.fill()}
+    cx.strokeStyle=pinching?'#22c55e':'#fff';cx.lineWidth=4;cx.beginPath();cx.moveTo(th.x,th.y);cx.lineTo(ix.x,ix.y);cx.stroke();
+    for(const q of [th,ix]){cx.fillStyle=pinching?'#22c55e':'#fff';cx.beginPath();cx.arc(q.x,q.y,8,0,7);cx.fill()}
+    txt.textContent=block.held?'Got it! Open your fingers to drop':(pinching?'Pinching (not on the block)':'Pinch the block');
+  }else{pinching=false;block.held=false;if(hands)txt.textContent='Show your hand'}
+
+  const floorY=H*0.82;
+  if(block.held&&pt){block.x+=(pt.x-block.x)*0.5;block.y+=(pt.y-block.y)*0.5;block.vy=0;block.lift=Math.min(1,block.lift+0.15)}
+  else{block.lift=Math.max(0,block.lift-0.1);block.vy+=0.9;block.y+=block.vy;
+    if(block.y>floorY){block.y=floorY;block.vy=Math.abs(block.vy)>4?-block.vy*0.35:0}}
+  block.x=Math.min(W-40,Math.max(40,block.x));
+  cx.strokeStyle='rgba(255,255,255,.25)';cx.setLineDash([8,8]);cx.beginPath();cx.moveTo(0,floorY+block.s/2);cx.lineTo(W,floorY+block.s/2);cx.stroke();cx.setLineDash([]);
+  drawBlock();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
