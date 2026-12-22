@@ -22,7 +22,7 @@ button{height:48px;padding:0 18px;border:0;border-radius:14px;font:600 16px syst
 <body>
 <div id="start">
   <h1>Pinch the block</h1>
-  <p>1. Point the phone at your table until a green ring appears, then tap to put the block there.<br>2. Pinch the block with your thumb and index finger to lift it. Open your fingers to drop it.</p>
+  <p>1. Point the phone at your table until a green ring appears, then tap to put the block there.<br>2. Pinch the block with your thumb and index finger to lift it. Open your fingers to drop it.<br>3. Works on the floor too. Scan the floor for a moment first, then a block dropped past the table edge falls to the floor.</p>
   <button id="go">Start AR</button>
   <p id="err"></p>
   <p><a href="flat.html">Old flat version</a></p>
@@ -69,7 +69,7 @@ const reticle=new THREE.Mesh(new THREE.RingGeometry(0.05,0.065,40).rotateX(-Math
 reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
 
 // ---------- state ----------
-let session=null, hitSrc=null, binding=null, placed=false, tableY=0, vy=0;
+let session=null, hitSrc=null, binding=null, placed=false, tableY=0, vy=0, refSpace=null, downSrc=null, downWait=0, prevHeld=null;
 let held=null, grabDist=0, touchSrc=null, pinching=false, lastRes=null, frameNo=0, lastT=0, noCam=0;
 const ray=new THREE.Raycaster(), tmp=new THREE.Vector3(), target=new THREE.Vector3();
 const restY=()=>tableY+S/2;
@@ -78,6 +78,15 @@ function place(){
   const p=new THREE.Vector3().setFromMatrixPosition(reticle.matrix);
   tableY=p.y;block.position.set(p.x,restY(),p.z);vy=0;
   block.visible=shadow.visible=true;placed=true;
+}
+// after letting go: shoot a ray straight down from the block to find the surface under it
+// (the table if it is still over the table, the floor if it went past the edge)
+function probeGround(){
+  if(!session||!refSpace||typeof XRRay==='undefined')return;
+  if(downSrc){downSrc.cancel();downSrc=null}
+  const p=block.position;
+  session.requestHitTestSource({space:refSpace,offsetRay:new XRRay({x:p.x,y:p.y,z:p.z,w:1},{x:0,y:-1,z:0,w:0})})
+    .then(s=>{downSrc=s;downWait=0}).catch(()=>{});
 }
 
 // ---------- start / stop ----------
@@ -91,6 +100,7 @@ $('go').onclick=async()=>{
     try{binding=new XRWebGLBinding(session,renderer.getContext())}catch(e){binding=null}
     const viewer=await session.requestReferenceSpace('viewer');
     hitSrc=await session.requestHitTestSource({space:viewer});
+    refSpace=renderer.xr.getReferenceSpace();
     session.addEventListener('select',()=>{if(!placed&&reticle.visible)place()});
     session.addEventListener('selectstart',e=>{if(placed){held='touch';touchSrc=e.inputSource}});
     session.addEventListener('selectend',()=>{if(held==='touch')held=null;touchSrc=null});
@@ -182,6 +192,15 @@ function onFrame(t,frame){
     dctx.beginPath();dctx.moveTo(th.x,th.y);dctx.lineTo(ix.x,ix.y);dctx.stroke();
     for(const q of [th,ix]){dctx.beginPath();dctx.arc(q.x,q.y,8,0,7);dctx.fill()}
   }else{pinching=false;if(held==='hand')held=null}
+
+  // surface-under-the-block answer
+  if(downSrc){
+    const r=frame.getHitTestResults(downSrc);
+    if(r.length){tableY=r[0].getPose(ref).transform.position.y;downSrc.cancel();downSrc=null}
+    else if(++downWait>45){downSrc.cancel();downSrc=null}
+  }
+  if(prevHeld&&!held)probeGround();
+  prevHeld=held;
 
   // move the block
   if(placed){
