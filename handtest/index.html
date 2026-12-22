@@ -30,6 +30,10 @@ button{height:48px;padding:0 18px;border:0;border-radius:14px;font:600 16px syst
 <div id="overlay">
   <canvas id="dots"></canvas>
   <div id="msg"><span id="txt">Point at your table</span></div>
+  <div id="dbgbox" style="position:absolute;top:56px;left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none">
+    <div id="maskhold" style="width:72px;flex:none;border:1px solid #fff;background:#000"></div>
+    <div id="dbg" style="font:12px/1.4 monospace;background:rgba(0,0,0,.65);padding:4px 6px;border-radius:6px">debug</div>
+  </div>
   <div id="bar"><button id="occ">Occlusion: on</button><button id="replace">Move block here</button><button id="exit">Exit</button></div>
 </div>
 <script type="module">
@@ -67,10 +71,11 @@ block.visible=false;scene.add(block);
 const occ={uDepth:{value:new THREE.DataTexture(new Uint8Array(2),1,1,THREE.LuminanceAlphaFormat,THREE.UnsignedByteType)},
   uUvT:{value:new THREE.Matrix4()},uRaw:{value:0.001},uScreen:{value:new THREE.Vector2(1,1)},uOn:{value:0},
   uDepthOn:{value:0},uHandZ:{value:0},uMask:{value:null}};
-let occWanted=true, depthOk=false, depthBuf=null, handZ=0;
+let occWanted=true, depthOk=false, depthBuf=null, handZ=0, dbgN=0;
 // hand mask: the tracked hand drawn as a white silhouette; the cube is cut out there when the hand is closer
 const maskCv=document.createElement('canvas');maskCv.width=192;maskCv.height=Math.round(192*innerHeight/innerWidth);
 const maskCx=maskCv.getContext('2d');
+maskCv.style.width='100%';maskCv.style.display='block';$('maskhold').appendChild(maskCv); // debug preview of the hand mask
 const maskTex=new THREE.CanvasTexture(maskCv);maskTex.generateMipmaps=false;maskTex.minFilter=maskTex.magFilter=THREE.LinearFilter;
 occ.uMask.value=maskTex;
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -359,6 +364,13 @@ function onFrame(t,frame){
   occ.uHandZ.value=held==='hand'?0:handZ;
   const label='Occlusion: '+(occWanted?'on':'off')+(depthOk?' (hand + depth)':' (hand)');
   if($('occ').textContent!==label)$('occ').textContent=label;
+  // debug line: what the occlusion test is comparing
+  if((dbgN++)%6===0){
+    const cubeZ=(placed&&cam)?-tmp.copy(block.position).applyMatrix4(cam.matrixWorldInverse).z:0;
+    $('dbg').textContent='hand '+(handZ?handZ.toFixed(2)+' m':'none')+' · cube '+(cubeZ?cubeZ.toFixed(2)+' m':'-')+
+      ' · '+(handZ&&cubeZ?(handZ<cubeZ?'HAND IN FRONT':'hand behind'):'')+' · screen '+occ.uScreen.value.x+'x'+occ.uScreen.value.y+
+      ' · cam img '+(cap.width||0)+'x'+(cap.height||0)+' · depth '+(depthOk?'yes':'no');
+  }
   renderer.render(scene,camera);
   // grab the camera picture for the hand model only after the frame is drawn
   if(capCam){if(capture(capCam)){noCam=0;lastRes=hands.detectForVideo(cap,performance.now())}else noCam++}
