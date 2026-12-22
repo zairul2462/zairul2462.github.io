@@ -91,13 +91,19 @@ function probeGround(){
 
 // ---------- start / stop ----------
 $('go').onclick=async()=>{
+  let step='checking AR support';
   try{
     if(!navigator.xr||!(await navigator.xr.isSessionSupported('immersive-ar'))){err.textContent='AR is not supported in this browser. Use Chrome on an Android phone with ARCore.';return}
+    if(session){try{await session.end()}catch(e){}session=null}
+    step='starting the AR session';
     session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['camera-access','dom-overlay'],domOverlay:{root:overlay}});
+    step='connecting the 3D view';
     await renderer.xr.setSession(session);
+    step='setting up';
     $('start').style.display='none';overlay.style.display='block';
     dots.width=innerWidth;dots.height=innerHeight;
     try{binding=new XRWebGLBinding(session,renderer.getContext())}catch(e){binding=null}
+    step='starting surface detection';
     const viewer=await session.requestReferenceSpace('viewer');
     hitSrc=await session.requestHitTestSource({space:viewer});
     refSpace=renderer.xr.getReferenceSpace();
@@ -106,7 +112,11 @@ $('go').onclick=async()=>{
     session.addEventListener('selectend',()=>{if(held==='touch')held=null;touchSrc=null});
     session.addEventListener('end',()=>location.reload());
     renderer.setAnimationLoop(onFrame);
-  }catch(e){err.textContent='Could not start AR: '+(e.message||e)}
+  }catch(e){
+    err.textContent='Failed while '+step+': '+(e.message||e)+' (features: '+(session&&session.enabledFeatures?session.enabledFeatures.join(', '):'?')+')';
+    $('start').style.display='flex';overlay.style.display='none';
+    if(session){const s=session;session=null;try{await s.end()}catch(x){}}
+  }
 };
 for(const b of [$('replace'),$('exit')])b.addEventListener('beforexrselect',e=>e.preventDefault());
 $('replace').onclick=()=>{placed=false;block.visible=shadow.visible=false;held=null};
